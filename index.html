@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BARA RELAY — Control Center</title>
+<style>
+:root {
+  --bg:#080d12;
+  --panel:#101820;
+  --panel2:#0c141a;
+  --green:#39f58a;
+  --muted:#84968e;
+  --border:#20332b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:#eaf5ef;
+  font-family:Inter,system-ui,Arial,sans-serif;
+}
+header{
+  height:70px;padding:0 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:#0a1116;position:sticky;top:0;z-index:5;
+}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:1px}
+.logo{
+  width:40px;height:40px;border-radius:12px;background:#142b20;
+  display:grid;place-items:center;color:var(--green);font-size:22px;
+}
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+.status{
+  color:var(--green);border:1px solid #28583d;background:#10251a;
+  border-radius:30px;padding:8px 12px;font-size:11px;font-weight:800;
+}
+main{max-width:1100px;margin:auto;padding:28px 18px 60px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
+h1{font-size:25px;margin:0 0 6px}
+p{color:var(--muted);font-size:13px;margin:0}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green);font-weight:800;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;padding:19px;margin-bottom:15px;
+}
+.stat{display:flex;align-items:center;justify-content:space-between}
+.stat-icon{font-size:22px;color:var(--green)}
+.number{font-size:32px;font-weight:850;margin:12px 0 3px}
+.stat-label{font-size:11px;color:var(--muted);letter-spacing:1px}
+.section-title{font-size:13px;font-weight:850;letter-spacing:1px;margin:0 0 16px}
+.pairbox{text-align:center;background:var(--panel2);border:1px dashed #31533f;padding:23px;border-radius:13px}
+.code{font-size:34px;letter-spacing:8px;font-weight:900;color:var(--green);margin:12px 0}
+button{
+  border:0;border-radius:10px;background:var(--green);color:#06110a;
+  padding:13px 17px;font-size:12px;font-weight:900;cursor:pointer;
+}
+button.secondary{background:#1a2922;color:#d7e9df;border:1px solid #30473a}
+button:active{transform:scale(.98)}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:17px}
+.log{
+  background:#060b0e;border-radius:12px;padding:15px;
+  min-height:130px;font:12px/2 monospace;color:var(--green);
+  overflow-wrap:anywhere;
+}
+.logline{color:#9db2a6}
+.logline span{color:#526b5d}
+.device{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 0;border-bottom:1px solid var(--border);
+}
+.device:last-child{border:0}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#68766e;margin-right:8px}
+footer{text-align:center;color:#53665c;font-size:10px;letter-spacing:2px;padding:25px}
+@media(max-width:600px){
+  header{padding:0 14px}
+  main{padding:22px 13px}
+  .welcome{align-items:flex-start;flex-direction:column}
+  h1{font-size:22px}
+  .grid{gap:10px}
+  .card{padding:15px}
+  .number{font-size:27px}
+  .code{font-size:28px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">⌘</div>
+    <div>BARA RELAY<small>REMOTE CONTROL CENTER</small></div>
+  </div>
+  <div class="status">● DEMO MODE</div>
+</header>
+
+<main>
+  <div class="welcome">
+    <div>
+      <div class="eyebrow">BARA TERMINAL / RELAY SYSTEM</div>
+      <h1>Control Center</h1>
+      <p>Monitor and manage your remote terminal connection.</p>
+    </div>
+    <div class="status">VERSION 1.0.0</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stat"><span class="stat-label">CONNECTED AGENTS</span><span class="stat-icon">▣</span></div>
+      <div class="number" id="agents">0</div>
+      <p>Termux devices online</p>
+    </div>
+    <div class="card">
+      <div class="stat"><span class="stat-label">BROWSER SESSIONS</span><span class="stat-icon">◎</span></div>
+      <div class="number" id="browsers">0</div>
+      <p>Active browser connections</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">SERVER OVERVIEW</h2>
+    <div class="device"><span>Relay status</span><strong id="serverStatus" style="color:#f4c66b">NOT CONNECTED</strong></div>
+    <div class="device"><span>WebSocket</span><span style="color:var(--muted)">Not verified</span></div>
+    <div class="device"><span>Pairing service</span><span style="color:var(--muted)">Not verified</span></div>
+    <div class="device"><span>Environment</span><span style="color:var(--green)">Vercel UI</span></div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">DEVICE PAIRING</h2>
+    <div class="pairbox">
+      <p>YOUR PAIRING CODE</p>
+      <div class="code" id="pairCode">------</div>
+      <p id="pairMessage">Demo only — no real pairing request is sent.</p>
+      <div class="actions">
+        <button onclick="generateCode()">GENERATE DEMO CODE</button>
+        <button class="secondary" onclick="copyCode()">COPY CODE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 class="section-title">CONNECTED DEVICES</h2>
+      <div class="device"><span>▣ Termux Agent</span><span><i class="dot"></i>Offline</span></div>
+      <div class="device"><span>◎ Browser Client</span><span><i class="dot"></i>Offline</span></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">QUICK INFORMATION</h2>
+      <div class="device"><span>Project</span><strong>BARA</strong></div>
+      <div class="device"><span>Relay type</span><strong>WebSocket</strong></div>
+      <div class="device"><span>Dashboard</span><strong>Static UI</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">ACTIVITY LOG</h2>
+    <div class="log" id="logs">
+      <div class="logline"><span>[SYSTEM]</span> BARA RELAY dashboard loaded.</div>
+      <div class="logline"><span>[INFO]</span> UI is running in demo mode.</div>
+      <div class="logline"><span>[WAIT]</span> Backend connection not configured.</div>
+    </div>
+  </div>
+</main>
+
+<footer>BARA TERMINAL © 2026 — BUILT FOR BARA</footer>
+
+<script>
+function addLog(message){
+  const logs=document.getElementById("logs");
+  const line=document.createElement("div");
+  line.className="logline";
+  const time=new Date().toLocaleTimeString();
+  line.textContent="["+time+"] "+message;
+  logs.appendChild(line);
+}
+function generateCode(){
+  const code=String(Math.floor(100000+Math.random()*900000));
+  document.getElementById("pairCode").textContent=code;
+  document.getElementById("pairMessage").textContent="Kode contoh, tidak berlaku untuk pairing sungguhan.";
+  addLog("Demo pairing code generated.");
+}
+function copyCode(){
+  const code=document.getElementById("pairCode").textContent;
+  if(code==="------"){addLog("Generate a demo code first.");return;}
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(code).then(()=>addLog("Demo code copied."));
+  }else addLog("Clipboard is unavailable.");
+}
+</script>
+</body>
+</html>
