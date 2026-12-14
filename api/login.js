@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { createSession } = require("./_auth");
+const { createSession } = require("../lib/auth");
 
 module.exports = (req, res) => {
   res.setHeader("Cache-Control", "no-store");

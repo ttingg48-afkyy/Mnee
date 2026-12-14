@@ -1,4 +1,4 @@
-const { verifySession } = require("./_auth");
+const { verifySession } = require("../lib/auth");
 
 module.exports = (req, res) => {
   res.setHeader("Cache-Control", "no-store");
