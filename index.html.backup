@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BARA RELAY — Control Center</title>
+<style>
+:root {
+  --bg:#080d12;
+  --panel:#101820;
+  --panel2:#0c141a;
+  --green:#39f58a;
+  --muted:#84968e;
+  --border:#20332b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:#eaf5ef;
+  font-family:Inter,system-ui,Arial,sans-serif;
+}
+header{
+  height:70px;padding:0 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:#0a1116;position:sticky;top:0;z-index:5;
+}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:1px}
+.logo{
+  width:40px;height:40px;border-radius:12px;background:#142b20;
+  display:grid;place-items:center;color:var(--green);font-size:22px;
+}
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+.status{
+  color:var(--green);border:1px solid #28583d;background:#10251a;
+  border-radius:30px;padding:8px 12px;font-size:11px;font-weight:800;
+}
+main{max-width:1100px;margin:auto;padding:28px 18px 60px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
+h1{font-size:25px;margin:0 0 6px}
+p{color:var(--muted);font-size:13px;margin:0}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green);font-weight:800;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;padding:19px;margin-bottom:15px;
+}
+.stat{display:flex;align-items:center;justify-content:space-between}
+.stat-icon{font-size:22px;color:var(--green)}
+.number{font-size:32px;font-weight:850;margin:12px 0 3px}
+.stat-label{font-size:11px;color:var(--muted);letter-spacing:1px}
+.section-title{font-size:13px;font-weight:850;letter-spacing:1px;margin:0 0 16px}
+.pairbox{text-align:center;background:var(--panel2);border:1px dashed #31533f;padding:23px;border-radius:13px}
+.code{font-size:34px;letter-spacing:8px;font-weight:900;color:var(--green);margin:12px 0}
+button{
+  border:0;border-radius:10px;background:var(--green);color:#06110a;
+  padding:13px 17px;font-size:12px;font-weight:900;cursor:pointer;
+}
+button.secondary{background:#1a2922;color:#d7e9df;border:1px solid #30473a}
+button:active{transform:scale(.98)}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:17px}
+.log{
+  background:#060b0e;border-radius:12px;padding:15px;
+  min-height:130px;font:12px/2 monospace;color:var(--green);
+  overflow-wrap:anywhere;
+}
+.logline{color:#9db2a6}
+.logline span{color:#526b5d}
+.device{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 0;border-bottom:1px solid var(--border);
+}
+.device:last-child{border:0}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#68766e;margin-right:8px}
+footer{text-align:center;color:#53665c;font-size:10px;letter-spacing:2px;padding:25px}
+@media(max-width:600px){
+  header{padding:0 14px}
+  main{padding:22px 13px}
+  .welcome{align-items:flex-start;flex-direction:column}
+  h1{font-size:22px}
+  .grid{gap:10px}
+  .card{padding:15px}
+  .number{font-size:27px}
+  .code{font-size:28px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">⌘</div>
+    <div>BARA RELAY<small>REMOTE CONTROL CENTER</small></div>
+  </div>
+  <div class="status" id="topStatus">● CHECKING SERVER</div>
+</header>
+
+<main>
+  <div class="welcome">
+    <div>
+      <div class="eyebrow">BARA TERMINAL / RELAY SYSTEM</div>
+      <h1>Control Center</h1>
+      <p>Monitor and manage your remote terminal connection.</p>
+    </div>
+    <div class="status">VERSION 1.0.0</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stat"><span class="stat-label">CONNECTED AGENTS</span><span class="stat-icon">▣</span></div>
+      <div class="number" id="agents">0</div>
+      <p>Termux devices online</p>
+    </div>
+    <div class="card">
+      <div class="stat"><span class="stat-label">BROWSER SESSIONS</span><span class="stat-icon">◎</span></div>
+      <div class="number" id="browsers">0</div>
+      <p>Active browser connections</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">SERVER OVERVIEW</h2>
+    <div class="device"><span>Relay status</span><strong id="serverStatus" style="color:#f4c66b">NOT CONNECTED</strong></div>
+    <div class="device"><span>WebSocket</span><strong id="wsStatus">NOT CONNECTED</strong></div>
+    <div class="device"><span>Pairing service</span><strong id="pairStatus">NOT CONNECTED</strong></div>
+    <div class="device"><span>Environment</span><span style="color:var(--green)">Vercel UI</span></div>
+  </div>
+
+  
+<div class="card" id="ownerLogin">
+  <h2 class="section-title">OWNER AUTHENTICATION</h2>
+  <p id="authMessage">Login untuk membuka akses pemilik.</p>
+  <div class="actions">
+    <input id="ownerPassword" type="password"
+      placeholder="BARA OWNER PASSWORD"
+      autocomplete="current-password">
+    <button onclick="ownerLogin()">LOGIN</button>
+    <button class="secondary" onclick="ownerLogout()">LOGOUT</button>
+  </div>
+  <p id="authStatus">Checking session...</p>
+</div>
+<div class="card">
+    <h2 class="section-title">DEVICE PAIRING</h2>
+    <div class="pairbox">
+      <p>YOUR PAIRING CODE</p>
+      <div class="code" id="pairCode">------</div>
+      <p id="pairMessage">Menunggu backend pairing diaktifkan.</p>
+      <div class="actions">
+        <button onclick="checkServer()">CHECK SERVER</button>
+        <button class="secondary" onclick="copyCode()">COPY CODE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 class="section-title">CONNECTED DEVICES</h2>
+      <div class="device"><span>▣ Termux Agent</span><strong id="agentStatus">Unknown</strong></div>
+      <div class="device"><span>◎ Browser Client</span><strong id="browserStatus">Unknown</strong></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">QUICK INFORMATION</h2>
+      <div class="device"><span>Project</span><strong>BARA</strong></div>
+      <div class="device"><span>Relay type</span><strong>WebSocket</strong></div>
+      <div class="device"><span>Dashboard</span><strong>Static UI</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">ACTIVITY LOG</h2>
+    <div class="log" id="logs">
+      <div class="logline"><span>[SYSTEM]</span> BARA RELAY dashboard loaded.</div>
+      <div class="logline"><span>[INFO]</span> UI is running in demo mode.</div>
+      <div class="logline"><span>[WAIT]</span> Backend connection not configured.</div>
+    </div>
+  </div>
+</main>
+
+<footer>BARA TERMINAL © 2026 — BUILT FOR BARA</footer>
+
+<script>
+function addLog(message){
+  const logs=document.getElementById("logs");
+  const line=document.createElement("div");
+  line.className="logline";
+  line.textContent="["+new Date().toLocaleTimeString()+"] "+message;
+  logs.appendChild(line);
+}
+
+
+async function checkAuth(){
+  const status=document.getElementById("authStatus");
+  try{
+    const r=await fetch("/api/me",{cache:"no-store"});
+    const d=await r.json();
+    status.textContent=d.authenticated?"OWNER AUTHENTICATED":"LOGIN REQUIRED";
+  }catch(e){
+    status.textContent="AUTH CHECK FAILED";
+  }
+}
+
+async function ownerLogin(){
+  const password=document.getElementById("ownerPassword").value;
+  const status=document.getElementById("authStatus");
+
+  try{
+    const r=await fetch("/api/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({password})
+    });
+    const d=await r.json();
+    status.textContent=d.ok?"OWNER AUTHENTICATED":(d.error||"LOGIN FAILED");
+    if(d.ok) document.getElementById("ownerPassword").value="";
+  }catch(e){
+    status.textContent="LOGIN CONNECTION FAILED";
+  }
+}
+
+async function ownerLogout(){
+  await fetch("/api/logout",{method:"POST"});
+  document.getElementById("authStatus").textContent="LOGGED OUT";
+}
+
+async function checkServer(){
+  const status=document.getElementById("serverStatus");
+  const top=document.getElementById("topStatus");
+
+  status.textContent="CHECKING...";
+  top.textContent="● CHECKING SERVER";
+
+  try{
+    const response=await fetch("/health",{cache:"no-store"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+
+    const data=await response.json();
+
+    status.textContent=data.ok?"API ONLINE":"API ERROR";
+    status.style.color=data.ok?"var(--green)":"#ff6464";
+    top.textContent=data.ok?"● API ONLINE":"● API ERROR";
+
+    document.getElementById("agents").textContent=data.connectedAgents ?? 0;
+    document.getElementById("browsers").textContent=data.connectedBrowsers ?? 0;
+
+    document.getElementById("agentStatus").textContent=
+      (data.connectedAgents ?? 0)+" connected";
+
+    document.getElementById("browserStatus").textContent=
+      (data.connectedBrowsers ?? 0)+" connected";
+
+    document.getElementById("wsStatus").textContent="NOT VERIFIED";
+    document.getElementById("pairStatus").textContent="NOT CONNECTED";
+
+    addLog("Health API berhasil diperiksa.");
+  }catch(error){
+    status.textContent="OFFLINE";
+    status.style.color="#ff6464";
+    top.textContent="● SERVER OFFLINE";
+    document.getElementById("wsStatus").textContent="UNAVAILABLE";
+    document.getElementById("pairStatus").textContent="UNAVAILABLE";
+    addLog("Health API gagal: "+error.message);
+  }
+}
+
+function generateCode(){
+  document.getElementById("pairMessage").textContent=
+    "Pairing belum aktif. Kode belum dapat dibuat oleh server.";
+  addLog("Pairing belum tersedia.");
+}
+
+function copyCode(){
+  addLog("Belum ada kode pairing dari server.");
+}
+
+checkServer();
+checkAuth();
+setInterval(checkServer,10000);
+</script>
+</body>
+</html>
