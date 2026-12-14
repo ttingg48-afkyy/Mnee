@@ -89,7 +89,7 @@ footer{text-align:center;color:#53665c;font-size:10px;letter-spacing:2px;padding
     <div class="logo">⌘</div>
     <div>BARA RELAY<small>REMOTE CONTROL CENTER</small></div>
   </div>
-  <div class="status">● DEMO MODE</div>
+  <div class="status" id="topStatus">● CHECKING SERVER</div>
 </header>
 
 <main>
@@ -118,19 +118,32 @@ footer{text-align:center;color:#53665c;font-size:10px;letter-spacing:2px;padding
   <div class="card">
     <h2 class="section-title">SERVER OVERVIEW</h2>
     <div class="device"><span>Relay status</span><strong id="serverStatus" style="color:#f4c66b">NOT CONNECTED</strong></div>
-    <div class="device"><span>WebSocket</span><span style="color:var(--muted)">Not verified</span></div>
-    <div class="device"><span>Pairing service</span><span style="color:var(--muted)">Not verified</span></div>
+    <div class="device"><span>WebSocket</span><strong id="wsStatus">NOT CONNECTED</strong></div>
+    <div class="device"><span>Pairing service</span><strong id="pairStatus">NOT CONNECTED</strong></div>
     <div class="device"><span>Environment</span><span style="color:var(--green)">Vercel UI</span></div>
   </div>
 
-  <div class="card">
+  
+<div class="card" id="ownerLogin">
+  <h2 class="section-title">OWNER AUTHENTICATION</h2>
+  <p id="authMessage">Login untuk membuka akses pemilik.</p>
+  <div class="actions">
+    <input id="ownerPassword" type="password"
+      placeholder="BARA OWNER PASSWORD"
+      autocomplete="current-password">
+    <button onclick="ownerLogin()">LOGIN</button>
+    <button class="secondary" onclick="ownerLogout()">LOGOUT</button>
+  </div>
+  <p id="authStatus">Checking session...</p>
+</div>
+<div class="card">
     <h2 class="section-title">DEVICE PAIRING</h2>
     <div class="pairbox">
       <p>YOUR PAIRING CODE</p>
       <div class="code" id="pairCode">------</div>
-      <p id="pairMessage">Demo only — no real pairing request is sent.</p>
+      <p id="pairMessage">Menunggu backend pairing diaktifkan.</p>
       <div class="actions">
-        <button onclick="generateCode()">GENERATE DEMO CODE</button>
+        <button onclick="checkServer()">CHECK SERVER</button>
         <button class="secondary" onclick="copyCode()">COPY CODE</button>
       </div>
     </div>
@@ -139,8 +152,8 @@ footer{text-align:center;color:#53665c;font-size:10px;letter-spacing:2px;padding
   <div class="grid">
     <div class="card">
       <h2 class="section-title">CONNECTED DEVICES</h2>
-      <div class="device"><span>▣ Termux Agent</span><span><i class="dot"></i>Offline</span></div>
-      <div class="device"><span>◎ Browser Client</span><span><i class="dot"></i>Offline</span></div>
+      <div class="device"><span>▣ Termux Agent</span><strong id="agentStatus">Unknown</strong></div>
+      <div class="device"><span>◎ Browser Client</span><strong id="browserStatus">Unknown</strong></div>
     </div>
     <div class="card">
       <h2 class="section-title">QUICK INFORMATION</h2>
@@ -167,23 +180,98 @@ function addLog(message){
   const logs=document.getElementById("logs");
   const line=document.createElement("div");
   line.className="logline";
-  const time=new Date().toLocaleTimeString();
-  line.textContent="["+time+"] "+message;
+  line.textContent="["+new Date().toLocaleTimeString()+"] "+message;
   logs.appendChild(line);
 }
+
+
+async function checkAuth(){
+  const status=document.getElementById("authStatus");
+  try{
+    const r=await fetch("/api/me",{cache:"no-store"});
+    const d=await r.json();
+    status.textContent=d.authenticated?"OWNER AUTHENTICATED":"LOGIN REQUIRED";
+  }catch(e){
+    status.textContent="AUTH CHECK FAILED";
+  }
+}
+
+async function ownerLogin(){
+  const password=document.getElementById("ownerPassword").value;
+  const status=document.getElementById("authStatus");
+
+  try{
+    const r=await fetch("/api/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({password})
+    });
+    const d=await r.json();
+    status.textContent=d.ok?"OWNER AUTHENTICATED":(d.error||"LOGIN FAILED");
+    if(d.ok) document.getElementById("ownerPassword").value="";
+  }catch(e){
+    status.textContent="LOGIN CONNECTION FAILED";
+  }
+}
+
+async function ownerLogout(){
+  await fetch("/api/logout",{method:"POST"});
+  document.getElementById("authStatus").textContent="LOGGED OUT";
+}
+
+async function checkServer(){
+  const status=document.getElementById("serverStatus");
+  const top=document.getElementById("topStatus");
+
+  status.textContent="CHECKING...";
+  top.textContent="● CHECKING SERVER";
+
+  try{
+    const response=await fetch("/health",{cache:"no-store"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+
+    const data=await response.json();
+
+    status.textContent=data.ok?"API ONLINE":"API ERROR";
+    status.style.color=data.ok?"var(--green)":"#ff6464";
+    top.textContent=data.ok?"● API ONLINE":"● API ERROR";
+
+    document.getElementById("agents").textContent=data.connectedAgents ?? 0;
+    document.getElementById("browsers").textContent=data.connectedBrowsers ?? 0;
+
+    document.getElementById("agentStatus").textContent=
+      (data.connectedAgents ?? 0)+" connected";
+
+    document.getElementById("browserStatus").textContent=
+      (data.connectedBrowsers ?? 0)+" connected";
+
+    document.getElementById("wsStatus").textContent="NOT VERIFIED";
+    document.getElementById("pairStatus").textContent="NOT CONNECTED";
+
+    addLog("Health API berhasil diperiksa.");
+  }catch(error){
+    status.textContent="OFFLINE";
+    status.style.color="#ff6464";
+    top.textContent="● SERVER OFFLINE";
+    document.getElementById("wsStatus").textContent="UNAVAILABLE";
+    document.getElementById("pairStatus").textContent="UNAVAILABLE";
+    addLog("Health API gagal: "+error.message);
+  }
+}
+
 function generateCode(){
-  const code=String(Math.floor(100000+Math.random()*900000));
-  document.getElementById("pairCode").textContent=code;
-  document.getElementById("pairMessage").textContent="Kode contoh, tidak berlaku untuk pairing sungguhan.";
-  addLog("Demo pairing code generated.");
+  document.getElementById("pairMessage").textContent=
+    "Pairing belum aktif. Kode belum dapat dibuat oleh server.";
+  addLog("Pairing belum tersedia.");
 }
+
 function copyCode(){
-  const code=document.getElementById("pairCode").textContent;
-  if(code==="------"){addLog("Generate a demo code first.");return;}
-  if(navigator.clipboard){
-    navigator.clipboard.writeText(code).then(()=>addLog("Demo code copied."));
-  }else addLog("Clipboard is unavailable.");
+  addLog("Belum ada kode pairing dari server.");
 }
+
+checkServer();
+checkAuth();
+setInterval(checkServer,10000);
 </script>
 </body>
 </html>
